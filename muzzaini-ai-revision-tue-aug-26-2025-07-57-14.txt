@@ -1,0 +1,639 @@
+<<<<< this file contains your perchance lists first, and your HTML code underneath it >>>>>
+
+
+
+generateText = {import:ai-text-plugin}
+title
+  Minimal Example
+
+output
+	Your [pack] contains [item], [item] and [item].
+	
+item 
+	some coins
+	an old {silver|bronze} ring
+	a handkerchief
+	a shard of bone
+	some lint
+	a tin of tobacco
+	
+pack
+	purse 
+	backpack
+	bag
+	pack
+	knapsack
+	rucksack
+  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>MUZZAINI AI</title>
+  <style>
+    body {margin:0; background:#121212; font-family:"Segoe UI",sans-serif; color:#fff;}
+    
+    /* Loading Screen Styles */
+    .loading-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #2d3748, #4a5568);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+      transition: opacity 0.5s ease-out;
+    }
+    
+    .loading-screen.fade-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+    
+    .loader {
+      width: 80px;
+      height: 80px;
+      border: 4px solid rgba(255, 255, 255, 0.1);
+      border-left: 4px solid #4c6ef5;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-bottom: 30px;
+    }
+    
+    .loading-text {
+      font-size: 1.5rem;
+      margin-bottom: 10px;
+      background: linear-gradient(45deg, #4c6ef5, #ffd700);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      font-weight: 600;
+    }
+    
+    .loading-subtitle {
+      font-size: 1rem;
+      color: #e2e8f0;
+      opacity: 0.7;
+      animation: pulse 2s ease-in-out infinite;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 0.7; }
+      50% { opacity: 1; }
+    }
+    
+    .progress-bar {
+      width: 200px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 2px;
+      margin-top: 20px;
+      overflow: hidden;
+    }
+    
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #4c6ef5, #ffd700);
+      width: 0%;
+      border-radius: 2px;
+      animation: loadProgress 3s ease-out forwards;
+    }
+    
+    @keyframes loadProgress {
+      0% { width: 0%; }
+      25% { width: 30%; }
+      50% { width: 60%; }
+      75% { width: 85%; }
+      100% { width: 100%; }
+    }
+    
+    /* Landing Page Styles */
+    .landing-page {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      background: linear-gradient(135deg, #2d3748, #4a5568);
+      text-align: center;
+      animation: fadeInUp 0.8s ease-out;
+    }
+    
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    .landing-title {
+      font-size: 4rem;
+      font-weight: bold;
+      margin-bottom: 20px;
+      background: linear-gradient(45deg, #4c6ef5, #ffd700);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: glow 2s ease-in-out infinite alternate;
+    }
+    
+    @keyframes glow {
+      from {
+        text-shadow: 0 0 20px rgba(76, 110, 245, 0.5);
+      }
+      to {
+        text-shadow: 0 0 30px rgba(255, 215, 0, 0.8);
+      }
+    }
+    
+    .landing-subtitle {
+      font-size: 1.5rem;
+      margin-bottom: 40px;
+      color: #e2e8f0;
+      opacity: 0.9;
+    }
+    
+    .get-started-btn {
+      padding: 15px 40px;
+      font-size: 1.2rem;
+      background: linear-gradient(135deg, #4c6ef5, #3b5bdb);
+      border: none;
+      border-radius: 50px;
+      color: white;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 8px 25px rgba(76, 110, 245, 0.4);
+      font-weight: 600;
+    }
+    
+    .get-started-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 35px rgba(76, 110, 245, 0.6);
+      background: linear-gradient(135deg, #3b5bdb, #2948c7);
+    }
+    
+    .features-preview {
+      margin-top: 60px;
+      display: flex;
+      gap: 30px;
+      opacity: 0.7;
+    }
+    
+    .feature-icon {
+      font-size: 2rem;
+      padding: 15px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 15px;
+      backdrop-filter: blur(10px);
+      transition: all 0.3s ease;
+    }
+    
+    .feature-icon:hover {
+      opacity: 1;
+      transform: scale(1.1);
+    }
+    
+    /* App Container Styles */
+    .app-container {
+      display: none;
+      animation: fadeIn 0.5s ease-in;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .back-to-landing {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      padding: 10px 20px;
+      background: #6c757d;
+      border: none;
+      border-radius: 8px;
+      color: white;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      z-index: 1000;
+      text-decoration: none;
+    }
+    
+    .back-to-landing:hover {
+      background: #5a6268;
+    }
+    
+    /* Original App Styles */
+    .chat-wrapper {
+      max-width:800px; margin:20px auto; display:flex; flex-direction:column;
+      border-radius:20px; background:#1e1e1e; box-shadow:0 8px 30px rgba(0,0,0,.5);
+      height:90vh; overflow:hidden;
+    }
+    header {background:linear-gradient(135deg,#2d3748,#4a5568); text-align:center; padding:20px;}
+    header h1 {margin:0;font-size:1.8rem;}
+    .chat-pinned {
+      background: linear-gradient(135deg, #2c5282, #3182ce);
+      color: #fff;
+      padding: 10px 15px;
+      border-radius: 8px;
+      font-size: 15px;
+      text-align: center;
+      margin-bottom: 10px;
+      font-weight: 500;
+      box-shadow: 0 4px 12px rgba(0,0,0,.3);
+    }
+
+    .chat-pinned a {
+      color: #ffd700;
+      font-weight: bold;
+      text-decoration: none;
+    }
+
+    .chat-pinned a:hover {
+      text-decoration: underline;
+    }
+    .chat-container {flex:1; padding:15px; overflow-y:auto; background:#2a2a2a;}
+    .chat-input {display:flex; gap:10px; padding:12px; background:#1f1f1f;}
+    #commandInput {flex:1; border-radius:20px; border:1px solid #444; padding:10px 15px;
+      background:#2d2d2d; color:#fff;}
+    button {border:none; border-radius:20px; padding:10px 18px; background:#4c6ef5;
+      color:#fff; cursor:pointer;}
+    button:hover {background:#3b5bdb;}
+    .chat-status {background:#1a1a1a; text-align:center; padding:10px; font-size:14px;}
+    .message {display:flex; margin-bottom:12px;}
+    .user-message {justify-content:flex-end;}
+    .assistant-message {justify-content:flex-start;}
+    .message-content {max-width:70%; border-radius:14px; padding:10px 14px;}
+    .user-message .message-content {background:#4c6ef5;}
+    .assistant-message .message-content {background:#343a40;}
+    .loading {display:none; justify-content:center; align-items:center; gap:8px; padding:6px;}
+    .spinner {width:20px; height:20px; border:3px solid rgba(255,255,255,.2);
+      border-top-color:#4c6ef5; border-radius:50%; animation:spin 1s linear infinite;}
+    @keyframes spin { to { transform: rotate(360deg); } }
+    
+    /* Navigation styles */
+    .nav-container {text-align:center; margin:10px; background:#223; padding:10px; border-radius:10px;}
+    .nav-button {margin:0 5px;}
+    
+    /* Image generator styles */
+    .image-generator-wrapper {
+      max-width:850px; margin:20px auto; background:#1e1e1e; 
+      border-radius:20px; padding:20px; box-shadow:0 8px 30px rgba(0,0,0,.5);
+    }
+    #imagePromptInput {
+      width:40%; padding:12px; border-radius:10px; border:1px solid #444;
+      background:#2d2d2d; color:#fff;
+    }
+    #imageSizeInput, #imageCountInput {
+      padding:12px; border-radius:10px; border:1px solid #444;
+      background:#2d2d2d; color:#fff;
+    }
+    #imageLoadingEl {display:none; margin:20px 0; text-align:center;}
+    #imageOutputContainer {
+      text-align:center; margin-top:20px; display:flex; flex-wrap:wrap; justify-content:center;
+    }
+    .image-block {
+      margin:10px; padding:10px; background:#2a2a2a; border-radius:10px;
+      box-shadow:0 4px 8px rgba(0,0,0,.5); max-width:45%;
+    }
+    .image-block img {
+      max-width:100%; border-radius:10px; display:block; margin-bottom:8px;
+    }
+    .download-btn {
+      display:inline-block; padding:6px 12px; background:#4c6ef5; color:#fff; border-radius:6px;
+      text-decoration:none; font-size:14px;
+    }
+    .download-btn:hover {background:#3b5bdb;}
+    .image-status {background:#1a1a1a; text-align:center; padding:10px; font-size:14px;}
+  </style>
+</head>
+<body>
+  <!-- Loading Screen -->
+  <div id="loadingScreen" class="loading-screen">
+    <div class="loader"></div>
+    <div class="loading-text">MUZZAINI AI</div>
+    <div class="loading-subtitle">Initializing your AI experience...</div>
+    <div class="progress-bar">
+      <div class="progress-fill"></div>
+    </div>
+  </div>
+
+  <!-- Landing Page -->
+  <div id="landingPage" class="landing-page">
+    <h1 class="landing-title">MUZZAINI AI</h1>
+    <p class="landing-subtitle">Your intelligent conversation partner & image generator</p>
+    
+    <button onclick="showApp()" class="get-started-btn">GET STARTED</button>
+    
+    <div class="features-preview">
+      <div class="feature-icon">🎤</div>
+      <div class="feature-icon">🎨</div>
+      <div class="feature-icon">🚀</div>
+    </div>
+  </div>
+
+  <!-- Main App Container -->
+  <div id="appContainer" class="app-container">
+    <button onclick="showLanding()" class="back-to-landing">← Back to Home</button>
+    
+    <!-- Navigation -->
+    <div class="nav-container" style="background-color: #778899;"> 
+      <div style="margin-bottom:8px;"> 
+        <div class="chat-pinned" style="border-radius:20px; background-color: #6495ED; color: #fff;"> 
+          📌 Follow the <b>0.1%</b> channel on 
+          <a href="https://whatsapp.com/channel/0029VbBLP0kDDmFZoqUiKK0k" target="_blank" style="color: #fff;">WhatsApp</a> 
+        </div> 
+      </div>
+      
+      <button onclick="showPage('assistantPage')" class="nav-button">🎤 AI Assistant</button>
+      <button onclick="showPage('imageGenPage')" class="nav-button">🎨 Image Generator</button>
+    </div>
+
+    <!-- AI Assistant Page -->
+    <div id="assistantPage" style="display:block;">
+      <div class="chat-wrapper">
+        <header>
+          <h1>MUZZAINI AI</h1>
+          <p>Your intelligent conversation partner</p>
+        </header>
+        
+        <div id="chatContainerEl" class="chat-container"></div>
+
+        <div id="loadingEl" class="loading">
+          <div class="spinner"></div><span>Thinking...</span>
+        </div>
+
+        <div class="chat-input">
+          <input id="commandInput" type="text" placeholder="Type your message..." />
+          <button id="submitBtn">Send</button>
+          <button id="micBtn">🎤</button>
+          <button id="muteBtn">🔊</button>
+        </div>
+
+        <div id="statusEl" class="chat-status">Press mic or type to start chatting</div>
+      </div>
+    </div>
+
+    <!-- Image Generator Page -->
+    <div id="imageGenPage" style="display:none;">
+      <div class="image-generator-wrapper">
+        <header>
+          <h1>Image Generator</h1>
+          <p>Create images from text prompts</p>
+        </header>
+        
+        <div style="display:flex;justify-content:center;align-items:center; margin:20px 0; gap:10px; flex-wrap:wrap;">
+          <input id="imagePromptInput" type="text" placeholder="Describe the image you want..." />
+          
+          <select id="imageSizeInput">
+            <option value="256x256">256×256</option>
+            <option value="512x512" selected>512×512</option>
+            <option value="1024x1024">1024×1024</option>
+          </select>
+          
+          <select id="imageCountInput">
+            <option value="1" selected>1 image</option>
+            <option value="2">2 images</option>
+            <option value="4">4 images</option>
+          </select>
+          
+          <button id="generateImageBtn">Generate</button>
+        </div>
+        
+        <div id="imageLoadingEl" class="loading">
+          <div class="spinner"></div><span>Generating image(s)...</span>
+        </div>
+        
+        <div id="imageStatusEl" class="image-status">Enter a prompt to generate an image</div>
+        
+        <div id="imageOutputContainer"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+// Loading Screen Management
+window.addEventListener('load', function() {
+  setTimeout(() => {
+    const loadingScreen = document.getElementById('loadingScreen');
+    const landingPage = document.getElementById('landingPage');
+    
+    loadingScreen.classList.add('fade-out');
+    
+    setTimeout(() => {
+      loadingScreen.style.display = 'none';
+      landingPage.style.display = 'flex';
+    }, 500);
+  }, 3000); // 3 second loading time
+});
+
+// Navigation Functions
+function showLanding() {
+  document.getElementById("landingPage").style.display = "flex";
+  document.getElementById("appContainer").style.display = "none";
+}
+
+function showApp() {
+  document.getElementById("landingPage").style.display = "none";
+  document.getElementById("appContainer").style.display = "block";
+}
+
+function showPage(pageId){
+  document.getElementById("assistantPage").style.display="none";
+  document.getElementById("imageGenPage").style.display="none";
+  document.getElementById(pageId).style.display="block";
+}
+
+/* ========================
+   🎤 AI Assistant Section
+   ======================== */
+const chatContainerEl=document.getElementById("chatContainerEl");
+const commandInput=document.getElementById("commandInput");
+const submitBtn=document.getElementById("submitBtn");
+const micBtn=document.getElementById("micBtn");
+const muteBtn=document.getElementById("muteBtn");
+const statusEl=document.getElementById("statusEl");
+const loadingEl=document.getElementById("loadingEl");
+
+let recognition;
+let isListening=false;
+let isMuted=false;
+let synth=window.speechSynthesis;
+let currentUtterance;
+
+// Speech recognition
+if ('webkitSpeechRecognition' in window) recognition=new webkitSpeechRecognition();
+else if ('SpeechRecognition' in window) recognition=new SpeechRecognition();
+if(recognition){
+  recognition.lang='en-US';
+  recognition.onresult= e=>{
+    const t=e.results[0][0].transcript;
+    processCommand(t);
+  };
+}
+
+// Fetch assistant text
+async function generateAssistantText(prompt){
+  const apiKey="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"; // replace securely
+  const res=await fetch("https://api.openai.com/v1/chat/completions",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","Authorization":`Bearer ${apiKey}`},
+    body:JSON.stringify({
+      model:"gpt-4o-mini",
+      messages:[{role:"user",content:prompt}]
+    })
+  });
+  const data=await res.json();
+  if(data.error) throw new Error(data.error.message);
+  return data.choices[0].message.content;
+}
+
+function addMessage(role,text){
+  const msg=document.createElement("div");
+  msg.className="message "+(role==="user"?"user-message":"assistant-message");
+  msg.innerHTML=`<div class="message-content">${text}</div>`;
+  chatContainerEl.appendChild(msg);
+  chatContainerEl.scrollTop=chatContainerEl.scrollHeight;
+}
+function speak(text){
+  if(isMuted) return;
+  if(currentUtterance) synth.cancel();
+  currentUtterance=new SpeechSynthesisUtterance(text);
+  currentUtterance.lang="en-US";
+  synth.speak(currentUtterance);
+}
+async function processCommand(command){
+  addMessage("user",command);
+  commandInput.value="";
+  statusEl.textContent="You: "+command;
+  loadingEl.style.display="flex";
+  try{
+    const reply=await generateAssistantText(command);
+    addMessage("assistant",reply);
+    speak(reply);
+    statusEl.textContent="Ready for next message";
+  }catch(e){
+    addMessage("assistant","⚠️ Error: "+e.message);
+  }finally{
+    loadingEl.style.display="none";
+  }
+}
+submitBtn.onclick=()=>{ if(commandInput.value.trim()) processCommand(commandInput.value.trim()); };
+commandInput.addEventListener("keypress",e=>{ if(e.key==="Enter" && commandInput.value.trim()) processCommand(commandInput.value.trim()); });
+micBtn.onclick=()=>{
+  if(!recognition){alert("Speech recognition not supported");return;}
+  if(isListening){recognition.stop();statusEl.textContent="Stopped listening";isListening=false;return;}
+  recognition.start();statusEl.textContent="🎤 Listening...";isListening=true;
+};
+muteBtn.onclick=()=>{
+  isMuted=!isMuted;
+  muteBtn.textContent=isMuted?"🔇":"🔊";
+  if(currentUtterance) synth.cancel();
+};
+
+/* ========================
+   🎨 Image Generator Section
+   ======================== */
+const imagePromptInput=document.getElementById("imagePromptInput");
+const imageSizeInput=document.getElementById("imageSizeInput");
+const imageCountInput=document.getElementById("imageCountInput");
+const generateImageBtn=document.getElementById("generateImageBtn");
+const imageLoadingEl=document.getElementById("imageLoadingEl");
+const imageStatusEl=document.getElementById("imageStatusEl");
+const imageOutputContainer=document.getElementById("imageOutputContainer");
+
+async function generateImage(prompt){
+  const apiKey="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"; // replace securely
+  const size=imageSizeInput.value;
+  const count=parseInt(imageCountInput.value,10);
+  const res=await fetch("https://api.openai.com/v1/images/generations",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","Authorization":`Bearer ${apiKey}`},
+    body:JSON.stringify({
+      model:"dall-e-2",
+      prompt:prompt,
+      size:size,
+      n:count
+    })
+  });
+  const data=await res.json();
+  if(data.error) throw new Error(data.error.message);
+  return data.data.map(d=>d.url);
+}
+
+generateImageBtn.onclick=async()=>{
+  const prompt=imagePromptInput.value.trim();
+  if(!prompt){imageStatusEl.textContent="Please enter a prompt";return;}
+  imageLoadingEl.style.display="flex";generateImageBtn.disabled=true;
+  imageStatusEl.textContent="Generating...";
+  try{
+    const urls=await generateImage(prompt);
+    imageOutputContainer.innerHTML="";
+    urls.forEach((u,i)=>{
+      const block=document.createElement("div");
+      block.className="image-block";
+      const img=document.createElement("img");
+      img.src=u;
+      const link=document.createElement("a");
+      link.href=u; link.download=`image_${i+1}.png`;
+      link.textContent="⬇️ Download"; link.className="download-btn";
+      block.appendChild(img);block.appendChild(link);
+      imageOutputContainer.appendChild(block);
+    });
+    imageStatusEl.textContent=`Generated ${urls.length} image(s) successfully!`;
+  }catch(err){
+    imageStatusEl.textContent="⚠️ Error: "+err.message;
+  }finally{
+    imageLoadingEl.style.display="none";generateImageBtn.disabled=false;
+  }
+};
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
