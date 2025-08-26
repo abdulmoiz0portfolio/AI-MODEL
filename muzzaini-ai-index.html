@@ -1,58 +1,41 @@
-<<<<< this file contains your perchance lists first, and your HTML code underneath it >>>>>
-
-
-
-generateText = {import:ai-text-plugin}
-title
-  Minimal Example
-
-output
-	Your [pack] contains [item], [item] and [item].
-	
-item 
-	some coins
-	an old {silver|bronze} ring
-	a handkerchief
-	a shard of bone
-	some lint
-	a tin of tobacco
-	
-pack
-	purse 
-	backpack
-	bag
-	pack
-	knapsack
-	rucksack
-  
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 <!DOCTYPE html>
 <html>
 <head>
   <meta charset="UTF-8">
   <title>MUZZAINI AI</title>
   <style>
+    /* General Setup */
     body {margin:0; background:#121212; font-family:"Segoe UI",sans-serif; color:#fff;}
-    
+
+    /* Modal Styles for Profile & API Key */
+    .modal-container { 
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+      background: rgba(0, 0, 0, 0.85); display: none; 
+      justify-content: center; align-items: center; z-index: 10000; 
+    }
+    .modal-form { 
+      background: #2d3748; padding: 30px; border-radius: 15px; 
+      width: 90%; max-width: 500px; text-align: center; 
+      box-shadow: 0 10px 40px rgba(0,0,0,0.5); 
+      animation: fadeIn 0.3s ease-out; 
+    }
+    .modal-form h2 { margin-top: 0; color: #4c6ef5; }
+    .modal-form p { color: #a0aec0; margin-bottom: 20px;}
+    .modal-input { 
+      width: calc(100% - 24px); padding: 12px; margin-bottom: 15px; 
+      border-radius: 8px; border: 1px solid #4a5568; 
+      background: #1a202c; color: white; font-size: 16px; 
+    }
+    .modal-submit { 
+      width: 100%; padding: 12px 30px; 
+      background: #4c6ef5; color: white; border: none; 
+      border-radius: 8px; cursor: pointer; font-size: 16px; 
+      transition: background 0.3s; 
+    }
+    .modal-submit:hover { background: #3b5bdb; }
+    .skip-btn { background: #6c757d; margin-top: 10px; }
+    .skip-btn:hover { background: #5a6268; }
+
     /* Loading Screen Styles */
     .loading-screen {
       position: fixed;
@@ -251,6 +234,29 @@ pack
       background: #5a6268;
     }
     
+    .top-bar {
+      padding: 15px 20px; 
+      display: flex; 
+      justify-content: space-between; 
+      align-items: center; 
+      background: #1a1a1a;
+    }
+    
+    .top-bar-btn {
+      padding: 10px 20px; 
+      background: #4a5568; 
+      border: none; 
+      border-radius: 8px; 
+      color: white; 
+      cursor: pointer; 
+      transition: background 0.3s ease; 
+      text-decoration: none;
+    }
+    
+    .logout-btn {
+      background: #c53030;
+    }
+    
     /* Original App Styles */
     .chat-wrapper {
       max-width:800px; margin:20px auto; display:flex; flex-direction:column;
@@ -336,6 +342,29 @@ pack
   </style>
 </head>
 <body>
+
+  <!-- MODAL 1: Profile Creation -->
+  <div id="profileContainer" class="modal-container">
+    <div class="modal-form">
+      <h2>Create Your Profile</h2>
+      <p>Please enter your name and email to personalize your experience. This is saved only in your browser.</p>
+      <input type="text" id="nameInput" class="modal-input" placeholder="Enter Your Name" required>
+      <input type="email" id="emailInput" class="modal-input" placeholder="Enter Your Email" required>
+      <button id="profileSubmit" class="modal-submit">Next →</button>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Optional API Key -->
+  <div id="apiKeyContainer" class="modal-container">
+    <div class="modal-form">
+      <h2 id="apiKeyTitle">Use Your Own API Key (Optional)</h2>
+      <p id="apiKeyDescription">You can use your own OpenAI key for unlimited access, or skip to use the site's default key.</p>
+      <input type="password" id="apiKeyInput" class="modal-input" placeholder="Enter your key (sk-...)">
+      <button id="apiKeySubmit" class="modal-submit">Save Key</button>
+      <button id="skipApiKeyBtn" class="modal-submit skip-btn">Skip & Use Default</button>
+    </div>
+  </div>
+
   <!-- Loading Screen -->
   <div id="loadingScreen" class="loading-screen">
     <div class="loader"></div>
@@ -364,6 +393,14 @@ pack
   <div id="appContainer" class="app-container">
     <button onclick="showLanding()" class="back-to-landing">← Back to Home</button>
     
+    <div class="top-bar">
+      <button onclick="showLanding()" class="top-bar-btn">← Home</button>
+      <div>
+        <button onclick="showApiKeyPrompt(true)" class="top-bar-btn">Change Key</button>
+        <button id="logoutBtn" class="top-bar-btn logout-btn">Logout</button>
+      </div>
+    </div>
+    
     <!-- Navigation -->
     <div class="nav-container" style="background-color: #778899;"> 
       <div style="margin-bottom:8px;"> 
@@ -382,7 +419,7 @@ pack
       <div class="chat-wrapper">
         <header>
           <h1>MUZZAINI AI</h1>
-          <p>Your intelligent conversation partner</p>
+          <p>Welcome, <span id="userNameDisplay1"></span>!</p>
         </header>
         
         <div id="chatContainerEl" class="chat-container"></div>
@@ -407,7 +444,7 @@ pack
       <div class="image-generator-wrapper">
         <header>
           <h1>Image Generator</h1>
-          <p>Create images from text prompts</p>
+          <p>Welcome, <span id="userNameDisplay2"></span>!</p>
         </header>
         
         <div style="display:flex;justify-content:center;align-items:center; margin:20px 0; gap:10px; flex-wrap:wrap;">
@@ -440,200 +477,383 @@ pack
   </div>
 
 <script>
-// Loading Screen Management
-window.addEventListener('load', function() {
-  setTimeout(() => {
-    const loadingScreen = document.getElementById('loadingScreen');
-    const landingPage = document.getElementById('landingPage');
-    
-    loadingScreen.classList.add('fade-out');
-    
-    setTimeout(() => {
-      loadingScreen.style.display = 'none';
-      landingPage.style.display = 'flex';
-    }, 500);
-  }, 3000); // 3 second loading time
-});
+// --- CONFIGURATION ---
+const DEFAULT_API_KEY = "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"; 
+// --- NEW --- Replace with your SheetDB API URL:
+const SHEETDB_URL = "https://sheetdb.io/api/v1/aosep282u854w"; 
 
-// Navigation Functions
-function showLanding() {
-  document.getElementById("landingPage").style.display = "flex";
-  document.getElementById("appContainer").style.display = "none";
-}
-
-function showApp() {
-  document.getElementById("landingPage").style.display = "none";
-  document.getElementById("appContainer").style.display = "block";
-}
-
-function showPage(pageId){
-  document.getElementById("assistantPage").style.display="none";
-  document.getElementById("imageGenPage").style.display="none";
-  document.getElementById(pageId).style.display="block";
-}
-
-/* ========================
-   🎤 AI Assistant Section
-   ======================== */
-const chatContainerEl=document.getElementById("chatContainerEl");
-const commandInput=document.getElementById("commandInput");
-const submitBtn=document.getElementById("submitBtn");
-const micBtn=document.getElementById("micBtn");
-const muteBtn=document.getElementById("muteBtn");
-const statusEl=document.getElementById("statusEl");
-const loadingEl=document.getElementById("loadingEl");
-
+// --- GLOBAL STATE ---
+let currentUser = null;
 let recognition;
-let isListening=false;
-let isMuted=false;
-let synth=window.speechSynthesis;
+let isListening = false;
+let isMuted = false;
+let synth = window.speechSynthesis;
 let currentUtterance;
 
-// Speech recognition
-if ('webkitSpeechRecognition' in window) recognition=new webkitSpeechRecognition();
-else if ('SpeechRecognition' in window) recognition=new SpeechRecognition();
-if(recognition){
-  recognition.lang='en-US';
-  recognition.onresult= e=>{
-    const t=e.results[0][0].transcript;
-    processCommand(t);
-  };
+// --- DOM ELEMENTS ---
+const profileContainer = document.getElementById('profileContainer');
+const apiKeyContainer = document.getElementById('apiKeyContainer');
+const loadingScreen = document.getElementById('loadingScreen');
+const landingPage = document.getElementById('landingPage');
+const appContainer = document.getElementById('appContainer');
+const chatContainerEl = document.getElementById("chatContainerEl");
+const commandInput = document.getElementById("commandInput");
+const submitBtn = document.getElementById("submitBtn");
+const micBtn = document.getElementById("micBtn");
+const muteBtn = document.getElementById("muteBtn");
+const statusEl = document.getElementById("statusEl");
+const loadingEl = document.getElementById("loadingEl");
+const imagePromptInput = document.getElementById("imagePromptInput");
+const imageSizeInput = document.getElementById("imageSizeInput");
+const imageCountInput = document.getElementById("imageCountInput");
+const generateImageBtn = document.getElementById("generateImageBtn");
+const imageLoadingEl = document.getElementById("imageLoadingEl");
+const imageStatusEl = document.getElementById("imageStatusEl");
+const imageOutputContainer = document.getElementById("imageOutputContainer");
+const logoutBtn = document.getElementById('logoutBtn');
+
+// --- AUTHENTICATION & SETUP ---
+function loadUser() {
+    try {
+        const userDataJSON = localStorage.getItem('muzzaini_user_profile_v3');
+        if (userDataJSON) currentUser = JSON.parse(userDataJSON);
+    } catch (e) { 
+        localStorage.removeItem('muzzaini_user_profile_v3');
+        currentUser = null;
+    }
 }
 
-// Fetch assistant text
-async function generateAssistantText(prompt){
-  const apiKey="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"; // replace securely
-  const res=await fetch("https://api.openai.com/v1/chat/completions",{
-    method:"POST",
-    headers:{"Content-Type":"application/json","Authorization":`Bearer ${apiKey}`},
-    body:JSON.stringify({
-      model:"gpt-4o-mini",
-      messages:[{role:"user",content:prompt}]
-    })
-  });
-  const data=await res.json();
-  if(data.error) throw new Error(data.error.message);
-  return data.choices[0].message.content;
+function startApp() {
+    setTimeout(() => {
+        if (loadingScreen) {
+            loadingScreen.classList.add('fade-out');
+            setTimeout(() => {
+                if (loadingScreen) loadingScreen.style.display = 'none';
+                
+                if (currentUser && currentUser.name) {
+                    if (document.getElementById('userNameDisplay1')) 
+                        document.getElementById('userNameDisplay1').textContent = currentUser.name;
+                    if (document.getElementById('userNameDisplay2')) 
+                        document.getElementById('userNameDisplay2').textContent = currentUser.name;
+                    if (landingPage) landingPage.style.display = 'flex';
+                } else {
+                    if (profileContainer) profileContainer.style.display = 'flex';
+                }
+            }, 500);
+        }
+    }, 3000);
 }
 
-function addMessage(role,text){
-  const msg=document.createElement("div");
-  msg.className="message "+(role==="user"?"user-message":"assistant-message");
-  msg.innerHTML=`<div class="message-content">${text}</div>`;
-  chatContainerEl.appendChild(msg);
-  chatContainerEl.scrollTop=chatContainerEl.scrollHeight;
-}
-function speak(text){
-  if(isMuted) return;
-  if(currentUtterance) synth.cancel();
-  currentUtterance=new SpeechSynthesisUtterance(text);
-  currentUtterance.lang="en-US";
-  synth.speak(currentUtterance);
-}
-async function processCommand(command){
-  addMessage("user",command);
-  commandInput.value="";
-  statusEl.textContent="You: "+command;
-  loadingEl.style.display="flex";
-  try{
-    const reply=await generateAssistantText(command);
-    addMessage("assistant",reply);
-    speak(reply);
-    statusEl.textContent="Ready for next message";
-  }catch(e){
-    addMessage("assistant","⚠️ Error: "+e.message);
-  }finally{
-    loadingEl.style.display="none";
-  }
-}
-submitBtn.onclick=()=>{ if(commandInput.value.trim()) processCommand(commandInput.value.trim()); };
-commandInput.addEventListener("keypress",e=>{ if(e.key==="Enter" && commandInput.value.trim()) processCommand(commandInput.value.trim()); });
-micBtn.onclick=()=>{
-  if(!recognition){alert("Speech recognition not supported");return;}
-  if(isListening){recognition.stop();statusEl.textContent="Stopped listening";isListening=false;return;}
-  recognition.start();statusEl.textContent="🎤 Listening...";isListening=true;
-};
-muteBtn.onclick=()=>{
-  isMuted=!isMuted;
-  muteBtn.textContent=isMuted?"🔇":"🔊";
-  if(currentUtterance) synth.cancel();
-};
+// --- INITIALIZATION & NAVIGATION ---
+window.addEventListener('load', () => {
+    loadUser();
+    startApp();
+    
+    const profileSubmit = document.getElementById('profileSubmit');
+    if (profileSubmit) {
+        profileSubmit.addEventListener('click', () => {
+            const nameInput = document.getElementById('nameInput');
+            const emailInput = document.getElementById('emailInput');
+            const name = nameInput ? nameInput.value.trim() : '';
+            const email = emailInput ? emailInput.value.trim() : '';
+            
+            if (!name || !email) { 
+                alert('Please enter your name and email.'); 
+                return; 
+            }
+            if (!email.includes('@')) {
+                alert('Please enter a valid email address.'); 
+                return;
+            }
+            
+            sessionStorage.setItem('tempUserName', name);
+            sessionStorage.setItem('tempUserEmail', email);
+            if (profileContainer) profileContainer.style.display = 'none';
+            showApiKeyPrompt(false);
+        });
+    }
+    
+    const apiKeySubmit = document.getElementById('apiKeySubmit');
+    if (apiKeySubmit) {
+        apiKeySubmit.addEventListener('click', () => {
+            const apiKeyInput = document.getElementById('apiKeyInput');
+            const customKey = apiKeyInput ? apiKeyInput.value.trim() : '';
+            if (customKey && !customKey.startsWith('sk-')) {
+                alert('Please enter a valid API key starting with "sk-", or leave it blank.');
+                return;
+            }
+            completeLogin(customKey || null);
+        });
+    }
+    
+    const skipApiKeyBtn = document.getElementById('skipApiKeyBtn');
+    if (skipApiKeyBtn) {
+        skipApiKeyBtn.addEventListener('click', () => completeLogin(null));
+    }
+    
+    if (logoutBtn) {
+        logoutBtn.addEventListener('click', () => {
+            localStorage.removeItem('muzzaini_user_profile_v3');
+            alert("You have been logged out.");
+            location.reload();
+        });
+    }
+    
+    if (submitBtn) {
+        submitBtn.addEventListener('click', () => {
+            if (commandInput && commandInput.value.trim()) 
+                processCommand(commandInput.value.trim());
+        });
+    }
+    
+    if (commandInput) {
+        commandInput.addEventListener("keypress", (e) => {
+            if (e.key === "Enter" && commandInput.value.trim()) 
+                processCommand(commandInput.value.trim());
+        });
+    }
+    
+    if (micBtn) {
+        micBtn.addEventListener('click', () => {
+            if (!recognition) { alert("Speech recognition not supported"); return; }
+            if (isListening) {
+                recognition.stop();
+                if (statusEl) statusEl.textContent = "Stopped listening";
+                isListening = false;
+                return;
+            }
+            recognition.start();
+            if (statusEl) statusEl.textContent = "🎤 Listening...";
+            isListening = true;
+        });
+    }
+    
+    if (muteBtn) {
+        muteBtn.addEventListener('click', () => {
+            isMuted = !isMuted;
+            muteBtn.textContent = isMuted ? "🔇" : "🔊";
+            if (currentUtterance) synth.cancel();
+        });
+    }
+    
+    if (generateImageBtn) {
+        generateImageBtn.addEventListener('click', async () => {
+            const prompt = imagePromptInput.value.trim();
+            if (!prompt) { 
+                if (imageStatusEl) imageStatusEl.textContent = "Please enter a prompt"; 
+                return; 
+            }
+            if (imageLoadingEl) imageLoadingEl.style.display = "flex";
+            generateImageBtn.disabled = true;
+            if (imageStatusEl) imageStatusEl.textContent = "Generating...";
+            try {
+                const size = imageSizeInput.value;
+                const count = parseInt(imageCountInput.value, 10);
+                const data = await makeApiCall("images/generations", { 
+                    model: "dall-e-2", 
+                    prompt: prompt,
+                    size: size,
+                    n: count
+                });
+                if (imageOutputContainer) imageOutputContainer.innerHTML = "";
+                data.data.forEach((d, i) => {
+                    const block = document.createElement("div");
+                    block.className = "image-block";
+                    const img = document.createElement("img");
+                    img.src = d.url;
+                    const link = document.createElement("a");
+                    link.href = d.url; 
+                    link.download = `image_${i+1}.png`;
+                    link.textContent = "⬇️ Download"; 
+                    link.className = "download-btn";
+                    block.appendChild(img); block.appendChild(link);
+                    imageOutputContainer.appendChild(block);
+                });
+                if (imageStatusEl) imageStatusEl.textContent = `Generated ${count} image(s) successfully!`;
+            } catch (err) {
+                if (imageStatusEl) imageStatusEl.textContent = "⚠️ Error: " + err.message;
+            } finally {
+                if (imageLoadingEl) imageLoadingEl.style.display = "none";
+                generateImageBtn.disabled = false;
+            }
+        });
+    }
+});
 
-/* ========================
-   🎨 Image Generator Section
-   ======================== */
-const imagePromptInput=document.getElementById("imagePromptInput");
-const imageSizeInput=document.getElementById("imageSizeInput");
-const imageCountInput=document.getElementById("imageCountInput");
-const generateImageBtn=document.getElementById("generateImageBtn");
-const imageLoadingEl=document.getElementById("imageLoadingEl");
-const imageStatusEl=document.getElementById("imageStatusEl");
-const imageOutputContainer=document.getElementById("imageOutputContainer");
+// --- REPLACEMENT FUNCTION: Save profile data to SheetDB ---
+async function saveProfileToSheetDB(name, email) {
+    const timestamp = new Date().toISOString(); // auto timestamp
 
-async function generateImage(prompt){
-  const apiKey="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"; // replace securely
-  const size=imageSizeInput.value;
-  const count=parseInt(imageCountInput.value,10);
-  const res=await fetch("https://api.openai.com/v1/images/generations",{
-    method:"POST",
-    headers:{"Content-Type":"application/json","Authorization":`Bearer ${apiKey}`},
-    body:JSON.stringify({
-      model:"dall-e-2",
-      prompt:prompt,
-      size:size,
-      n:count
-    })
-  });
-  const data=await res.json();
-  if(data.error) throw new Error(data.error.message);
-  return data.data.map(d=>d.url);
+    try {
+        const response = await fetch(SHEETDB_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                data: [
+                    { name: name, email: email, joined_at: timestamp }
+                ]
+            })
+        });
+
+        const result = await response.json();
+        console.log("SheetDB response:", result);
+
+        if (result.created || result[0]?.name) {
+            console.log("✅ Profile saved to SheetDB with timestamp.");
+        } else {
+            console.error("❌ Failed to save profile to SheetDB:", result);
+        }
+    } catch (error) {
+        console.error("⚠️ Error saving profile to SheetDB:", error);
+    }
 }
 
-generateImageBtn.onclick=async()=>{
-  const prompt=imagePromptInput.value.trim();
-  if(!prompt){imageStatusEl.textContent="Please enter a prompt";return;}
-  imageLoadingEl.style.display="flex";generateImageBtn.disabled=true;
-  imageStatusEl.textContent="Generating...";
-  try{
-    const urls=await generateImage(prompt);
-    imageOutputContainer.innerHTML="";
-    urls.forEach((u,i)=>{
-      const block=document.createElement("div");
-      block.className="image-block";
-      const img=document.createElement("img");
-      img.src=u;
-      const link=document.createElement("a");
-      link.href=u; link.download=`image_${i+1}.png`;
-      link.textContent="⬇️ Download"; link.className="download-btn";
-      block.appendChild(img);block.appendChild(link);
-      imageOutputContainer.appendChild(block);
+function showApiKeyPrompt(isChangingKey) {
+    const title = document.getElementById('apiKeyTitle');
+    const desc = document.getElementById('apiKeyDescription');
+    if (title && desc) {
+        if (isChangingKey) {
+            title.textContent = 'Change Your API Key';
+            desc.textContent = 'Enter a new key below, or leave it blank and save to revert to the default key.';
+            const skipApiKeyBtn = document.getElementById('skipApiKeyBtn');
+            if (skipApiKeyBtn) skipApiKeyBtn.style.display = 'none';
+        } else {
+            title.textContent = 'Use Your Own API Key (Optional)';
+            desc.textContent = "You can use your own OpenAI key for unlimited access, or skip to use the site's default key.";
+            const skipApiKeyBtn = document.getElementById('skipApiKeyBtn');
+            if (skipApiKeyBtn) skipApiKeyBtn.style.display = 'inline-block';
+        }
+        if (apiKeyContainer) apiKeyContainer.style.display = 'flex';
+    }
+}
+
+// --- MODIFIED: completeLogin now saves to SheetDB ---
+function completeLogin(customKey = null) {
+    const name = sessionStorage.getItem('tempUserName');
+    const email = sessionStorage.getItem('tempUserEmail'); 
+    
+    if (!name) {
+        console.error("Name missing from session storage. Cannot complete login.");
+        return;
+    }
+
+    currentUser = { name, email: email || '', customApiKey: customKey };
+    localStorage.setItem('muzzaini_user_profile_v3', JSON.stringify(currentUser));
+
+    if (email) {
+        saveProfileToSheetDB(name, email);
+    } else {
+        console.log("No email provided, skipping SheetDB save.");
+    }
+
+    sessionStorage.removeItem('tempUserName');
+    sessionStorage.removeItem('tempUserEmail');
+    if (apiKeyContainer) apiKeyContainer.style.display = 'none';
+    
+    if (currentUser && currentUser.name) {
+        const userNameDisplay1 = document.getElementById('userNameDisplay1');
+        const userNameDisplay2 = document.getElementById('userNameDisplay2');
+        if (userNameDisplay1) userNameDisplay1.textContent = currentUser.name;
+        if (userNameDisplay2) userNameDisplay2.textContent = currentUser.name;
+        if (landingPage) landingPage.style.display = 'flex';
+    }
+}
+
+function showLanding() { 
+    if (appContainer) appContainer.style.display = "none"; 
+    if (landingPage) landingPage.style.display = "flex"; 
+}
+
+function showApp() { 
+    if (landingPage) landingPage.style.display = "none"; 
+    if (appContainer) appContainer.style.display = "block"; 
+}
+
+function showPage(pageId) {
+    const assistantPage = document.getElementById("assistantPage");
+    const imageGenPage = document.getElementById("imageGenPage");
+    if (assistantPage) assistantPage.style.display = (pageId === 'assistantPage' ? 'block' : 'none');
+    if (imageGenPage) imageGenPage.style.display = (pageId === 'imageGenPage' ? 'block' : 'none');
+}
+
+// Speech recognition setup
+if ('webkitSpeechRecognition' in window) recognition = new webkitSpeechRecognition();
+else if ('SpeechRecognition' in window) recognition = new SpeechRecognition();
+if (recognition) {
+    recognition.lang = 'en-US';
+    recognition.onresult = e => {
+        const t = e.results[0][0].transcript;
+        processCommand(t);
+    };
+}
+
+// --- SHARED API CALL ---
+async function makeApiCall(endpoint, body) {
+    if (!currentUser) throw new Error("No user logged in");
+
+    const activeApiKey = (currentUser.customApiKey || DEFAULT_API_KEY);
+    if (!activeApiKey.startsWith('sk-')) {
+        throw new Error("API key is invalid or missing.");
+    }
+    const res = await fetch(`https://api.openai.com/v1/${endpoint}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${activeApiKey}` },
+        body: JSON.stringify(body)
     });
-    imageStatusEl.textContent=`Generated ${urls.length} image(s) successfully!`;
-  }catch(err){
-    imageStatusEl.textContent="⚠️ Error: "+err.message;
-  }finally{
-    imageLoadingEl.style.display="none";generateImageBtn.disabled=false;
-  }
-};
+    if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.error.message || `API error: ${res.status}`);
+    }
+    return res.json();
+}
+
+// --- AI ASSISTANT ---
+function addMessage(role, text) {
+    if (!chatContainerEl) return;
+    
+    const msg = document.createElement("div");
+    msg.className = "message " + (role === "user" ? "user-message" : "assistant-message");
+    const contentDiv = document.createElement('div');
+    contentDiv.className = 'message-content';
+    contentDiv.textContent = text;
+    msg.appendChild(contentDiv);
+    chatContainerEl.appendChild(msg);
+    chatContainerEl.scrollTop = chatContainerEl.scrollHeight;
+}
+
+function speak(text) {
+    if (isMuted || !synth) return;
+    if (currentUtterance) synth.cancel();
+    currentUtterance = new SpeechSynthesisUtterance(text);
+    currentUtterance.lang = "en-US";
+    synth.speak(currentUtterance);
+}
+
+async function processCommand(command) {
+    if (!chatContainerEl || !statusEl || !loadingEl) return;
+    
+    addMessage("user", command);
+    if (commandInput) commandInput.value = "";
+    if (statusEl) statusEl.textContent = "You: " + command;
+    if (loadingEl) loadingEl.style.display = "flex";
+    
+    try {
+        const data = await makeApiCall("chat/completions", {
+            model: "gpt-4o-mini",
+            messages: [
+                { role: "system", content: `You are chatting with ${currentUser.name}${currentUser.email ? ' (email: ' + currentUser.email + ')' : ''}.` },
+                { role: "user", content: command }
+            ]
+        });
+        addMessage("assistant", data.choices[0].message.content);
+        speak(data.choices[0].message.content);
+        if (statusEl) statusEl.textContent = "Ready for next message";
+    } catch (e) {
+        addMessage("assistant", "⚠️ Error: " + e.message);
+    } finally {
+        if (loadingEl) loadingEl.style.display = "none";
+    }
+}
 </script>
 </body>
 </html>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
